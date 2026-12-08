@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Digital</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+    <nav class="lateral">
+        <div class="logo">Sua Agenda</div>
+
+        <ul>
+            <li><a href="geral.html"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>Visão geral</a></li>
+            <li><a href="cadastrar.html" class="ativo"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5"/></svg>Cadastrar Paciente</a></li>
+            <li><a href="matricula.html"><svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M4 7h4M4 10h3M10 7h2"/></svg>Matrícula</a></li>
+            <li><a href="agenda.html"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 7h12M5 1.5v3M11 1.5v3"/></svg>Agenda</a></li>
+        </ul>
+
+        <button class="sair"><svg viewBox="0 0 16 16"><path d="M6 3H3v10h3M9 5l3 3-3 3M12 8H6"/></svg>Sair</button>
+
+        <div class="rodape">Olá, Doutor(a)!</div>
+    </nav>
+
+    <main>
+        <div class="barra-topo">
+            <input type="search" class="busca" placeholder="Pesquisar paciente">
+        </div>
+
+        <h1>Cadastrar Paciente</h1>
+
+        <form id="form-paciente" class="cartao-form">
+            <div class="duas-colunas">
+                <div>
+                    <label>Foto</label>
+                    <input type="file" name="foto" accept="image/*">
+
+                    <label>Nome</label>
+                    <input type="text" name="nome" required>
+                </div>
+
+                <div>
+                    <label>Endereço</label>
+                    <input type="text" name="endereco">
+
+                    <label>Telefone</label>
+                    <input type="text" name="telefone">
+                </div>
+            </div>
+
+            <label class="espera">
+                <input type="checkbox" name="lista_espera" value="sim">
+                Colocar na lista de espera
+            </label>
+
+            <p id="aviso"></p>
+
+            <button type="submit" id="botao-salvar">Salvar</button>
+            <button type="button" id="botao-cancelar" hidden>Cancelar</button>
+        </form>
+
+        <div class="listas">
+            <div>
+                <h2>Pacientes cadastrados</h2>
+                <div id="cadastrados"></div>
+            </div>
+            <div>
+                <h2>Lista de espera</h2>
+                <div id="espera"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const form = document.getElementById('form-paciente');
+        const aviso = document.getElementById('aviso');
+        const botaoSalvar = document.getElementById('botao-salvar');
+        const botaoCancelar = document.getElementById('botao-cancelar');
+        let editandoId = null;
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const url = editandoId ? '/pacientes/' + editandoId : '/pacientes';
+            const mensagem = editandoId ? 'Alterações salvas!' : 'Paciente salvo!';
+
+            const resposta = await fetch(url, {
+                method: 'POST',
+                body: new FormData(form)
+            });
+
+            if (resposta.ok) {
+                sairDaEdicao();
+                aviso.textContent = mensagem;
+                carregar();
+            } else {
+                let motivo = 'Erro ao salvar.';
+                try {
+                    const dados = await resposta.json();
+                    if (dados.erro) motivo = dados.erro;
+                } catch (e) {}
+                aviso.textContent = motivo;
+            }
+        });
+
+        function editar(p) {
+            editandoId = p.id;
+            form.nome.value = p.nome;
+            form.endereco.value = p.endereco || '';
+            form.telefone.value = p.telefone || '';
+            form.lista_espera.checked = p.lista_espera == 1;
+            botaoSalvar.textContent = 'Salvar alterações';
+            botaoCancelar.hidden = false;
+            aviso.textContent = 'Editando ' + p.nome + '. Para trocar a foto, escolha uma nova.';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function sairDaEdicao() {
+            editandoId = null;
+            form.reset();
+            botaoSalvar.textContent = 'Salvar';
+            botaoCancelar.hidden = true;
+            aviso.textContent = '';
+        }
+
+        botaoCancelar.addEventListener('click', sairDaEdicao);
+
+        async function carregar() {
+            const resposta = await fetch('/pacientes');
+            const pacientes = await resposta.json();
+
+            const cadastrados = document.getElementById('cadastrados');
+            const espera = document.getElementById('espera');
+            cadastrados.innerHTML = '';
+            espera.innerHTML = '';
+
+            pacientes.forEach(function (p) {
+                const cartao = criarCartao(p);
+                if (p.lista_espera) {
+                    espera.appendChild(cartao);
+                } else {
+                    cadastrados.appendChild(cartao);
+                }
+            });
+                    const editarId = new URLSearchParams(window.location.search).get('editar');
+        if (editarId) {
+            const alvo = pacientes.find(function (p) { return p.id == editarId; });
+            if (alvo) editar(alvo);
+            history.replaceState(null, '', 'cadastrar.html');
+        }
+        }
+
+        function criarCartao(p) {
+            const cartao = document.createElement('div');
+            cartao.className = 'cartao';
+
+            if (p.foto) {
+                const img = document.createElement('img');
+                img.src = '/fotos/' + p.foto;
+                cartao.appendChild(img);
+            } else {
+                const inicial = document.createElement('div');
+                inicial.className = 'inicial';
+                inicial.textContent = p.nome.charAt(0).toUpperCase();
+                cartao.appendChild(inicial);
+            }
+
+            const info = document.createElement('div');
+            const nome = document.createElement('strong');
+            nome.textContent = p.nome;
+            const endereco = document.createElement('p');
+            endereco.textContent = p.endereco || '';
+            const telefone = document.createElement('p');
+            telefone.textContent = p.telefone || '';
+            info.append(nome, endereco, telefone);
+            cartao.appendChild(info);
+
+            const botoes = document.createElement('div');
+            botoes.className = 'botoes';
+
+            const botaoEditar = document.createElement('button');
+            botaoEditar.textContent = 'Editar';
+            botaoEditar.addEventListener('click', function () {
+                editar(p);
+            });
+
+            const botaoEspera = document.createElement('button');
+            botaoEspera.textContent = p.lista_espera ? 'Tirar da espera' : 'Colocar na espera';
+            botaoEspera.addEventListener('click', async function () {
+                await fetch('/pacientes/' + p.id + '/espera', { method: 'POST' });
+                carregar();
+            });
+
+            const botaoExcluir = document.createElement('button');
+botaoExcluir.textContent = 'Excluir';
+botaoExcluir.addEventListener('click', async function () {
+    if (!confirm('Excluir ' + p.nome + '? Isso não pode ser desfeito.')) return;
+
+    const resposta = await fetch('/pacientes/' + p.id, { method: 'DELETE' });
+
+    if (resposta.ok) {
+        if (editandoId === p.id) sairDaEdicao();
+        carregar();
+    } else {
+        let motivo = 'Erro ao excluir.';
+        try {
+            const dados = await resposta.json();
+            if (dados.erro) motivo = dados.erro;
+        } catch (e) {}
+        alert(motivo);
+    }
+});
+
+botoes.append(botaoEditar, botaoEspera, botaoExcluir);
+            cartao.appendChild(botoes);
+
+            return cartao;
+        }
+
+        carregar();
+    </script>
+    <script src="busca.js"></script>
+    <script src="sair.js"></script>
+</body>
+</html>

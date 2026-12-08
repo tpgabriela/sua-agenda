@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Digital</title>
+    <link rel="stylesheet" href="index.css">
+
+    <style>
+        main.pagina-agenda {
+            max-width: none;
+        }
+
+        .painel-agenda {
+            background-color: #fff;
+            border: 1px solid var(--linha);
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .ferramentas {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .ferramentas h2 {
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .botoes-semana {
+            display: flex;
+            gap: 6px;
+        }
+
+        main .botoes-semana button {
+            margin: 0;
+            padding: 8px 16px;
+            background-color: #fff;
+            color: var(--verde-escuro);
+            border: 1px solid var(--linha-campo);
+        }
+
+        main .botoes-semana button:hover {
+            background-color: var(--fundo);
+            border-color: var(--linha-campo);
+        }
+
+        .legenda {
+            display: flex;
+            gap: 18px;
+            font-size: 0.75rem;
+            color: var(--texto-suave);
+            margin-bottom: 14px;
+        }
+
+        .legenda span::before {
+            content: '';
+            display: inline-block;
+            width: 3px;
+            height: 11px;
+            margin-right: 6px;
+            vertical-align: middle;
+            background-color: #AEB8C3;
+        }
+
+        .legenda .l-presenca::before { background-color: #5BB07A; }
+        .legenda .l-falta::before { background-color: #E0766A; }
+
+        /* ----- tabela ----- */
+
+        #grade {
+            display: grid;
+            grid-template-columns: 64px repeat(6, minmax(140px, 1fr));
+            border-top: 1px solid var(--linha);
+            border-left: 1px solid var(--linha);
+        }
+
+        #grade > div {
+            border-right: 1px solid var(--linha);
+            border-bottom: 1px solid var(--linha);
+        }
+
+        .cab {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: #fff;
+            text-align: center;
+            padding: 14px 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .cab span {
+            display: block;
+            margin-top: 3px;
+            font-size: 0.8rem;
+            font-weight: 400;
+            color: var(--texto-suave);
+        }
+
+        .hora {
+            background-color: #F6F7F9;
+            color: var(--texto-suave);
+            font-size: 0.8rem;
+            padding: 10px 4px;
+            text-align: center;
+        }
+
+        .celula {
+            min-height: 40px;
+            padding: 4px;
+        }
+
+        .hoje {
+            background-color: #EEF1F4;
+        }
+
+        .com-sessao {
+            cursor: pointer;
+        }
+
+        .com-sessao:hover {
+            background-color: #F5F8F6;
+        }
+
+        .com-sessao.hoje:hover {
+            background-color: #E7ECEF;
+        }
+
+        .sessao {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 8px;
+            margin-bottom: 3px;
+            border-left: 3px solid #AEB8C3;
+            background-color: #fff;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .hoje .sessao {
+            background-color: #fff;
+        }
+
+        .sessao.presenca { border-left-color: #5BB07A; }
+        .sessao.falta { border-left-color: #E0766A; }
+
+        .avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            object-fit: cover;
+            background-color: var(--verde-claro);
+            color: var(--verde-escuro);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .txt {
+            min-width: 0;
+            line-height: 1.3;
+        }
+
+        .txt strong {
+            display: block;
+            font-size: 0.78rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .txt span {
+            font-size: 0.7rem;
+            color: var(--texto-suave);
+        }
+
+        /* ----- janela de presença e falta ----- */
+
+        #fundo {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(30, 40, 50, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+
+        #fundo[hidden] {
+            display: none;
+        }
+
+        .janela {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 22px;
+            width: 100%;
+            max-width: 480px;
+            max-height: 90vh;
+            overflow: auto;
+        }
+
+        .janela h3 {
+            font-size: 1.05rem;
+        }
+
+        .janela .data-janela {
+            font-size: 0.8rem;
+            color: var(--texto-suave);
+            margin: 2px 0 14px;
+        }
+
+        .linha {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-top: 1px solid var(--linha);
+        }
+
+        .linha .quem {
+            flex: 1;
+            font-size: 0.85rem;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        .linha .quem span {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 400;
+            color: var(--texto-suave);
+        }
+
+        .marca {
+            padding: 7px 12px;
+            border: 1px solid var(--linha-campo);
+            border-radius: 6px;
+            background-color: #fff;
+            color: var(--texto);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .marca:hover {
+            background-color: var(--fundo);
+        }
+
+        .marca.ativa-presenca {
+            background-color: #5BB07A;
+            border-color: #5BB07A;
+            color: #fff;
+        }
+
+        .marca.ativa-falta {
+            background-color: #E0766A;
+            border-color: #E0766A;
+            color: #fff;
+        }
+
+        .nota {
+            font-size: 0.75rem;
+            color: var(--texto-suave);
+            margin: 12px 0 6px;
+        }
+
+        #aviso-janela {
+            font-size: 0.85rem;
+            color: #B3402F;
+            min-height: 1.2em;
+        }
+
+        #botao-fechar {
+            width: 100%;
+            margin-top: 8px;
+            padding: 9px;
+            border: 1px solid var(--linha-campo);
+            border-radius: 6px;
+            background-color: #fff;
+            color: var(--texto-suave);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        #botao-fechar:hover {
+            background-color: var(--fundo);
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="lateral">
+        <div class="logo">Sua Agenda</div>
+
+        <ul>
+            <li><a href="geral.html"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>Visão geral</a></li>
+            <li><a href="cadastrar.html"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5"/></svg>Cadastrar Paciente</a></li>
+            <li><a href="matricula.html"><svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M4 7h4M4 10h3M10 7h2"/></svg>Matrícula</a></li>
+            <li><a href="agenda.html" class="ativo"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 7h12M5 1.5v3M11 1.5v3"/></svg>Agenda</a></li>
+        </ul>
+
+        <button class="sair"><svg viewBox="0 0 16 16"><path d="M6 3H3v10h3M9 5l3 3-3 3M12 8H6"/></svg>Sair</button>
+
+        <div class="rodape">Olá, Doutor(a)!</div>
+    </nav>
+
+    <main class="pagina-agenda">
+        <div class="barra-topo">
+            <input type="search" class="busca" placeholder="Pesquisar paciente">
+        </div>
+
+        <h1>Agenda</h1>
+
+        <div class="painel-agenda">
+            <div class="ferramentas">
+                <h2 id="titulo-semana"></h2>
+                <div class="botoes-semana">
+                    <button type="button" id="anterior">‹</button>
+                    <button type="button" id="hoje-botao">Hoje</button>
+                    <button type="button" id="proxima">›</button>
+                </div>
+            </div>
+
+            <div class="legenda">
+                <span class="l-presenca">Presença</span>
+                <span class="l-falta">Falta</span>
+                <span>Ainda não marcado</span>
+            </div>
+
+            <div id="grade"></div>
+        </div>
+    </main>
+
+    <div id="fundo" hidden>
+        <div class="janela">
+            <h3 id="titulo-janela"></h3>
+            <p class="data-janela" id="data-janela"></p>
+
+            <div id="lista-janela"></div>
+
+            <p class="nota">Falta não conta como sessão: o paciente ganha uma sessão a mais no fim.</p>
+            <p id="aviso-janela"></p>
+
+            <button type="button" id="botao-fechar">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        const nomesDias = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        const meses = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+
+        let inicio = hojeTexto();
+        let sessoes = [];
+        let horarios = [];
+        let abertoData = null;
+        let abertoHorario = null;
+
+        // ----- datas -----
+
+        function hojeTexto() {
+            const d = new Date();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const dia = String(d.getDate()).padStart(2, '0');
+            return d.getFullYear() + '-' + m + '-' + dia;
+        }
+
+        function paraData(texto) {
+            const p = texto.split('-').map(Number);
+            return new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+        }
+
+        function somarDias(texto, dias) {
+            const d = paraData(texto);
+            d.setUTCDate(d.getUTCDate() + dias);
+            return d.toISOString().slice(0, 10);
+        }
+
+        function curta(texto) {
+            const p = texto.split('-');
+            return p[2] + '/' + meses[Number(p[1]) - 1];
+        }
+
+        function completa(texto) {
+            const p = texto.split('-');
+            return p[2] + '/' + p[1] + '/' + p[0];
+        }
+
+        // Horários de 40 em 40 minutos, das 07:00 às 19:00
+        function gerarHorarios() {
+            const lista = [];
+            for (let minutos = 7 * 60; minutos <= 19 * 60; minutos += 40) {
+                const h = String(Math.floor(minutos / 60)).padStart(2, '0');
+                const m = String(minutos % 60).padStart(2, '0');
+                lista.push(h + ':' + m);
+            }
+            return lista;
+        }
+
+        function criar(tag, classe, texto) {
+            const el = document.createElement(tag);
+            el.className = classe;
+            if (texto) el.textContent = texto;
+            return el;
+        }
+
+        function avatar(s) {
+            if (s.foto) {
+                const img = criar('img', 'avatar');
+                img.src = '/fotos/' + s.foto;
+                return img;
+            }
+            return criar('div', 'avatar', s.nome.charAt(0).toUpperCase());
+        }
+
+        function sessoesDoHorario(data, hora) {
+            return sessoes.filter(function (s) {
+                return s.data === data && s.horario === hora;
+            });
+        }
+
+        function textoSessao(s) {
+            return s.status === 'falta' ? 'Falta' : 'Sessão ' + s.numero + ' de ' + s.total;
+        }
+
+        // ----- carregar e desenhar -----
+
+        async function carregar() {
+            try {
+                const resposta = await fetch('/calendario?inicio=' + inicio);
+                if (resposta.redirected) {
+                    window.location.href = '/';
+                    return;
+                }
+                if (!resposta.ok) throw new Error('calendario ' + resposta.status);
+                const dados = await resposta.json();
+                inicio = dados.segunda;
+                sessoes = dados.sessoes;
+            } catch (e) {
+                document.getElementById('grade').textContent = 'Não foi possível carregar a agenda (' + e.message + ').';
+                return;
+            }
+
+            desenharGrade();
+
+            if (abertoData) {
+                if (sessoesDoHorario(abertoData, abertoHorario).length === 0) {
+                    fecharJanela();
+                } else {
+                    desenharJanela();
+                }
+            }
+        }
+
+        function desenharGrade() {
+            const fim = somarDias(inicio, 5);
+            document.getElementById('titulo-semana').textContent =
+                'De ' + curta(inicio) + ' a ' + curta(fim) + '/' + fim.slice(0, 4);
+
+            const grade = document.getElementById('grade');
+            grade.innerHTML = '';
+
+            const hoje = hojeTexto();
+
+            grade.appendChild(criar('div', 'cab', 'Hora'));
+            nomesDias.forEach(function (nome, i) {
+                const data = somarDias(inicio, i);
+                const cab = criar('div', 'cab' + (data === hoje ? ' hoje' : ''), nome);
+                cab.appendChild(criar('span', '', curta(data)));
+                grade.appendChild(cab);
+            });
+
+            horarios.forEach(function (hora) {
+                grade.appendChild(criar('div', 'hora', hora));
+
+                for (let i = 0; i < 6; i++) {
+                    const data = somarDias(inicio, i);
+                    const lista = sessoesDoHorario(data, hora);
+                    const celula = criar('div', 'celula' + (data === hoje ? ' hoje' : ''));
+
+                    if (lista.length > 0) {
+                        celula.classList.add('com-sessao');
+                        celula.addEventListener('click', function () {
+                            abrirJanela(data, hora);
+                        });
+
+                        lista.forEach(function (s) {
+                            const linha = criar('div', 'sessao ' + (s.status || ''));
+                            linha.appendChild(avatar(s));
+
+                            const txt = criar('div', 'txt');
+                            txt.appendChild(criar('strong', '', s.nome));
+                            txt.appendChild(criar('span', '', textoSessao(s)));
+                            linha.appendChild(txt);
+
+                            celula.appendChild(linha);
+                        });
+                    }
+
+                    grade.appendChild(celula);
+                }
+            });
+        }
+
+        // ----- janela de presença e falta -----
+
+        function abrirJanela(data, hora) {
+            abertoData = data;
+            abertoHorario = hora;
+            document.getElementById('aviso-janela').textContent = '';
+            desenharJanela();
+            document.getElementById('fundo').hidden = false;
+        }
+
+        function fecharJanela() {
+            abertoData = null;
+            abertoHorario = null;
+            document.getElementById('fundo').hidden = true;
+        }
+
+        function desenharJanela() {
+            const lista = sessoesDoHorario(abertoData, abertoHorario);
+            const diaIndice = (paraData(abertoData).getUTCDay() + 6) % 7;
+
+            document.getElementById('titulo-janela').textContent = nomesDias[diaIndice] + ' · ' + abertoHorario;
+            document.getElementById('data-janela').textContent = completa(abertoData);
+
+            const caixa = document.getElementById('lista-janela');
+            caixa.innerHTML = '';
+
+            lista.forEach(function (s) {
+                const linha = criar('div', 'linha');
+                linha.appendChild(avatar(s));
+
+                const quem = criar('div', 'quem', s.nome);
+                quem.appendChild(criar('span', '', textoSessao(s)));
+                linha.appendChild(quem);
+
+                const botaoPresenca = criar('button', 'marca' + (s.status === 'presenca' ? ' ativa-presenca' : ''), 'Presença');
+                botaoPresenca.type = 'button';
+                botaoPresenca.addEventListener('click', function () {
+                    marcar(s, 'presenca');
+                });
+
+                const botaoFalta = criar('button', 'marca' + (s.status === 'falta' ? ' ativa-falta' : ''), 'Falta');
+                botaoFalta.type = 'button';
+                botaoFalta.addEventListener('click', function () {
+                    marcar(s, 'falta');
+                });
+
+                linha.appendChild(botaoPresenca);
+                linha.appendChild(botaoFalta);
+                caixa.appendChild(linha);
+            });
+        }
+
+        // clicar de novo no botão já marcado tira a marcação
+        async function marcar(s, novo) {
+            const aviso = document.getElementById('aviso-janela');
+            const status = s.status === novo ? 'limpar' : novo;
+
+            const resposta = await fetch('/sessoes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    pacote_id: s.pacote_id,
+                    data: s.data,
+                    horario: s.horario,
+                    status: status
+                })
+            });
+
+            if (resposta.ok) {
+                aviso.textContent = '';
+                carregar();
+            } else {
+                let motivo = 'Erro ao salvar.';
+                try {
+                    const dados = await resposta.json();
+                    if (dados.erro) motivo = dados.erro;
+                } catch (e) {}
+                aviso.textContent = motivo;
+            }
+        }
+
+        // ----- botões -----
+
+        document.getElementById('anterior').addEventListener('click', function () {
+            inicio = somarDias(inicio, -7);
+            carregar();
+        });
+
+        document.getElementById('proxima').addEventListener('click', function () {
+            inicio = somarDias(inicio, 7);
+            carregar();
+        });
+
+        document.getElementById('hoje-botao').addEventListener('click', function () {
+            inicio = hojeTexto();
+            carregar();
+        });
+
+        document.getElementById('botao-fechar').addEventListener('click', fecharJanela);
+
+        document.getElementById('fundo').addEventListener('click', function (e) {
+            if (e.target === this) fecharJanela();
+        });
+
+        horarios = gerarHorarios();
+        carregar();
+    </script>
+    <script src="busca.js"></script>
+    <script src="sair.js"></script>
+</body>
+</html>

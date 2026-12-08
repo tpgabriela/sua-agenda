@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrar - Agenda Digital</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body class="pagina-login">
+
+    <div class="caixa">
+
+        <div class="logo-login">
+            <h1>Sua Agenda</h1>
+            <span>DIGITAL</span>
+        </div>
+
+        <div class="login">
+            <h2>Login</h2>
+
+            <form id="form-login">
+                <div class="campo">
+                    <span class="icone">
+                        <svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5"/></svg>
+                    </span>
+                    <input type="email" id="email" placeholder="E-mail" required>
+                </div>
+
+                <div class="campo">
+                    <span class="icone">
+                        <svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
+                    </span>
+                    <input type="password" id="senha" placeholder="Senha" required>
+                </div>
+
+                <p class="erro" id="erro" hidden></p>
+
+                <button type="submit">Acessar</button>
+            </form>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById('form-login').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value.trim();
+            const senha = document.getElementById('senha').value;
+            const erro = document.getElementById('erro');
+
+            try {
+                const resposta = await fetch('/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, senha })
+                });
+
+                if (resposta.ok) {
+                    window.location.href = 'agenda.html';
+                    return;
+                }
+
+                let mensagem = 'Não foi possível entrar.';
+                try {
+                    const dados = await resposta.json();
+                    if (dados.erro) mensagem = dados.erro;
+                } catch (e) {}
+
+                erro.textContent = mensagem;
+                erro.hidden = false;
+            } catch (e) {
+                erro.textContent = 'Não consegui falar com o servidor.';
+                erro.hidden = false;
+            }
+        });
+    </script>
+
+</body>
+</html>
