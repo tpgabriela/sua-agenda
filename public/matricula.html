@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Digital</title>
+    <link rel="stylesheet" href="index.css">
+
+    <style>
+        .campos {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+
+        .linha-horario {
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            margin-top: 18px;
+        }
+
+        .linha-horario > div {
+            flex: 1;
+        }
+
+        main .linha-horario button {
+            margin-top: 0;
+        }
+
+        main button.secundario {
+            background-color: #fff;
+            color: var(--verde-escuro);
+        }
+
+        main button.secundario:hover {
+            background-color: var(--verde-claro);
+        }
+
+        .escolhidos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+            min-height: 28px;
+        }
+
+        .etiqueta {
+            background-color: var(--verde-claro);
+            color: var(--verde-escuro);
+            border-radius: 14px;
+            padding: 4px 6px 4px 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        main .etiqueta button {
+            margin: 0;
+            padding: 0 6px;
+            background: transparent;
+            border: none;
+            color: var(--verde-escuro);
+            font-size: 0.85rem;
+        }
+
+        main .etiqueta button:hover {
+            background: transparent;
+            color: #B3402F;
+        }
+
+        #aviso-matricula {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: var(--texto-suave);
+            min-height: 1.2em;
+        }
+
+        #lista {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+            gap: 10px 20px;
+        }
+
+        #lista .cartao {
+            margin-bottom: 0;
+            align-items: flex-start;
+        }
+
+        .cartao .info {
+            flex: 1;
+        }
+
+        .cartao .info .escolhidos {
+            margin-top: 8px;
+            min-height: 0;
+        }
+
+        .vazio-lista {
+            font-size: 0.85rem;
+            color: var(--texto-suave);
+        }
+
+        /* alterar a data de início */
+
+        main button.link {
+            margin: 0;
+            padding: 0 4px;
+            background: none;
+            border: none;
+            color: var(--verde);
+            font-size: 0.78rem;
+            text-decoration: underline;
+        }
+
+        main button.link:hover {
+            background: none;
+            color: var(--verde-escuro);
+        }
+
+        .edita-inicio {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .edita-inicio[hidden] {
+            display: none;
+        }
+
+        main .edita-inicio input {
+            width: auto;
+            margin: 0;
+        }
+
+        main .edita-inicio button {
+            margin: 0;
+            padding: 7px 14px;
+        }
+
+        .aviso-inicio {
+            display: block;
+            font-size: 0.78rem;
+            color: #B3402F;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="lateral">
+        <div class="logo">Sua Agenda</div>
+
+        <ul>
+            <li><a href="geral.html"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>Visão geral</a></li>
+            <li><a href="cadastrar.html"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5"/></svg>Cadastrar Paciente</a></li>
+            <li><a href="matricula.html" class="ativo"><svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M4 7h4M4 10h3M10 7h2"/></svg>Matrícula</a></li>
+            <li><a href="agenda.html"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 7h12M5 1.5v3M11 1.5v3"/></svg>Agenda</a></li>
+        </ul>
+
+        <button class="sair"><svg viewBox="0 0 16 16"><path d="M6 3H3v10h3M9 5l3 3-3 3M12 8H6"/></svg>Sair</button>
+
+        <div class="rodape">Olá, Doutor(a)!</div>
+    </nav>
+
+    <main>
+        <div class="barra-topo">
+            <input type="search" class="busca" placeholder="Pesquisar paciente">
+        </div>
+
+        <h1>Matrícula</h1>
+
+        <div class="cartao-form">
+            <div class="campos">
+                <div>
+                    <label>Paciente</label>
+                    <select id="paciente"></select>
+                </div>
+                <div>
+                    <label>Data de início</label>
+                    <input type="date" id="data-inicio">
+                </div>
+                <div>
+                    <label>Número de sessões</label>
+                    <input type="number" id="total-sessoes" min="1" placeholder="Ex.: 10">
+                </div>
+            </div>
+
+            <div class="linha-horario">
+                <div>
+                    <label>Dia da semana</label>
+                    <select id="dia"></select>
+                </div>
+                <div>
+                    <label>Horário</label>
+                    <select id="horario"></select>
+                </div>
+                <button type="button" id="botao-horario" class="secundario">Adicionar horário</button>
+            </div>
+
+            <div class="escolhidos" id="escolhidos"></div>
+
+            <p id="aviso-matricula"></p>
+
+            <button type="button" id="botao-matricular">Salvar matrícula</button>
+        </div>
+
+        <h2>Matrículas em andamento</h2>
+        <div id="lista"></div>
+    </main>
+
+    <script>
+        const dias = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        const diasCurtos = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+        let pacientes = [];
+        let pacotes = [];
+        let escolhidos = [];
+
+        const aviso = document.getElementById('aviso-matricula');
+
+        // Horários de 40 em 40 minutos, das 07:00 às 19:00
+        function gerarHorarios() {
+            const lista = [];
+            for (let minutos = 7 * 60; minutos <= 19 * 60; minutos += 40) {
+                const h = String(Math.floor(minutos / 60)).padStart(2, '0');
+                const m = String(minutos % 60).padStart(2, '0');
+                lista.push(h + ':' + m);
+            }
+            return lista;
+        }
+
+        function dataBR(texto) {
+            const p = texto.split('-');
+            return p[2] + '/' + p[1] + '/' + p[0];
+        }
+
+        function hojeTexto() {
+            const d = new Date();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const dia = String(d.getDate()).padStart(2, '0');
+            return d.getFullYear() + '-' + m + '-' + dia;
+        }
+
+        function criar(tag, classe, texto) {
+            const el = document.createElement(tag);
+            el.className = classe;
+            if (texto) el.textContent = texto;
+            return el;
+        }
+
+        function preencherSelects() {
+            const selectDia = document.getElementById('dia');
+            dias.forEach(function (nome, i) {
+                const op = document.createElement('option');
+                op.value = i + 1;
+                op.textContent = nome;
+                selectDia.appendChild(op);
+            });
+
+            const selectHorario = document.getElementById('horario');
+            gerarHorarios().forEach(function (h) {
+                const op = document.createElement('option');
+                op.value = h;
+                op.textContent = h;
+                selectHorario.appendChild(op);
+            });
+
+            document.getElementById('data-inicio').value = hojeTexto();
+        }
+
+        async function carregar() {
+            try {
+                const r1 = await fetch('/pacientes');
+                pacientes = await r1.json();
+                const r2 = await fetch('/pacotes');
+                pacotes = await r2.json();
+            } catch (e) {
+                // sessão expirada: volta para o login
+                window.location.href = '/';
+                return;
+            }
+
+            desenharSelectPacientes();
+            desenharLista();
+        }
+
+        // só mostra pacientes que ainda não têm tratamento em andamento
+        function desenharSelectPacientes() {
+            const select = document.getElementById('paciente');
+            const atual = select.value;
+            select.innerHTML = '<option value="">Escolher paciente</option>';
+
+            const emAtendimento = pacotes
+                .filter(function (p) { return p.concluido == 0; })
+                .map(function (p) { return p.paciente_id; });
+
+            pacientes.forEach(function (p) {
+                if (emAtendimento.includes(p.id)) return;
+                const op = document.createElement('option');
+                op.value = p.id;
+                op.textContent = p.nome;
+                select.appendChild(op);
+            });
+
+            select.value = atual;
+        }
+
+        function desenharEscolhidos() {
+            const caixa = document.getElementById('escolhidos');
+            caixa.innerHTML = '';
+
+            escolhidos.forEach(function (h, i) {
+                const etiqueta = criar('span', 'etiqueta', diasCurtos[h.dia - 1] + ' ' + h.horario);
+                const tirar = criar('button', '', '✕');
+                tirar.type = 'button';
+                tirar.addEventListener('click', function () {
+                    escolhidos.splice(i, 1);
+                    desenharEscolhidos();
+                });
+                etiqueta.appendChild(tirar);
+                caixa.appendChild(etiqueta);
+            });
+        }
+
+        function adicionarHorario() {
+            const dia = Number(document.getElementById('dia').value);
+            const horario = document.getElementById('horario').value;
+
+            const repetido = escolhidos.some(function (h) {
+                return h.dia === dia && h.horario === horario;
+            });
+
+            if (repetido) {
+                aviso.textContent = 'Esse horário já foi adicionado.';
+                return;
+            }
+
+            aviso.textContent = '';
+            escolhidos.push({ dia: dia, horario: horario });
+            escolhidos.sort(function (a, b) {
+                return (a.dia + a.horario).localeCompare(b.dia + b.horario);
+            });
+            desenharEscolhidos();
+        }
+
+        async function matricular() {
+            const paciente_id = document.getElementById('paciente').value;
+            const data_inicio = document.getElementById('data-inicio').value;
+            const total_sessoes = document.getElementById('total-sessoes').value;
+
+            if (!paciente_id || !data_inicio || !total_sessoes || escolhidos.length === 0) {
+                aviso.textContent = 'Escolha o paciente, a data de início, o número de sessões e pelo menos um horário.';
+                return;
+            }
+
+            const resposta = await fetch('/pacotes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    paciente_id: paciente_id,
+                    data_inicio: data_inicio,
+                    total_sessoes: total_sessoes,
+                    horarios: escolhidos
+                })
+            });
+
+            if (resposta.ok) {
+                escolhidos = [];
+                document.getElementById('total-sessoes').value = '';
+                document.getElementById('paciente').value = '';
+                desenharEscolhidos();
+                aviso.textContent = 'Matrícula salva!';
+                carregar();
+            } else {
+                let motivo = 'Erro ao salvar.';
+                try {
+                    const dados = await resposta.json();
+                    if (dados.erro) motivo = dados.erro;
+                } catch (e) {}
+                aviso.textContent = motivo;
+            }
+        }
+
+        // linha "Início: dd/mm/aaaa  Alterar", com o campo de data que aparece ao clicar
+        function criarInicio(pc, info) {
+            const linha = criar('p', '', 'Início: ' + dataBR(pc.data_inicio));
+            const alterar = criar('button', 'link', 'Alterar');
+            alterar.type = 'button';
+            linha.appendChild(alterar);
+            info.appendChild(linha);
+
+            const caixa = criar('div', 'edita-inicio');
+            caixa.hidden = true;
+
+            const campo = document.createElement('input');
+            campo.type = 'date';
+            campo.value = pc.data_inicio;
+
+            const salvar = criar('button', '', 'Salvar');
+            salvar.type = 'button';
+
+            const cancelar = criar('button', 'secundario', 'Cancelar');
+            cancelar.type = 'button';
+
+            caixa.append(campo, salvar, cancelar);
+            info.appendChild(caixa);
+
+            const erro = criar('span', 'aviso-inicio');
+            info.appendChild(erro);
+
+            alterar.addEventListener('click', function () {
+                erro.textContent = '';
+                caixa.hidden = false;
+            });
+
+            cancelar.addEventListener('click', function () {
+                campo.value = pc.data_inicio;
+                erro.textContent = '';
+                caixa.hidden = true;
+            });
+
+            salvar.addEventListener('click', async function () {
+                if (!campo.value) {
+                    erro.textContent = 'Escolha uma data.';
+                    return;
+                }
+
+                const resposta = await fetch('/pacotes/' + pc.id + '/inicio', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data_inicio: campo.value })
+                });
+
+                if (resposta.ok) {
+                    carregar();
+                } else {
+                    let motivo = 'Erro ao salvar.';
+                    try {
+                        const dados = await resposta.json();
+                        if (dados.erro) motivo = dados.erro;
+                    } catch (e) {}
+                    erro.textContent = motivo;
+                }
+            });
+        }
+
+        function desenharLista() {
+            const lista = document.getElementById('lista');
+            lista.innerHTML = '';
+
+            const emAndamento = pacotes.filter(function (p) {
+                return p.concluido == 0;
+            });
+
+            if (emAndamento.length === 0) {
+                lista.appendChild(criar('p', 'vazio-lista', 'Nenhuma matrícula em andamento.'));
+                return;
+            }
+
+            emAndamento.forEach(function (pc) {
+                const cartao = criar('div', 'cartao');
+
+                if (pc.foto) {
+                    const img = document.createElement('img');
+                    img.src = '/fotos/' + pc.foto;
+                    cartao.appendChild(img);
+                } else {
+                    cartao.appendChild(criar('div', 'inicial', pc.nome.charAt(0).toUpperCase()));
+                }
+
+                const info = criar('div', 'info');
+                info.appendChild(criar('strong', '', pc.nome));
+                criarInicio(pc, info);
+                info.appendChild(criar('p', '', 'Presenças: ' + pc.presencas + ' de ' + pc.total_sessoes + ' · Faltas: ' + pc.faltas));
+
+                const horarios = criar('div', 'escolhidos');
+                pc.horarios.forEach(function (h) {
+                    const etiqueta = criar('span', 'etiqueta', diasCurtos[h.dia - 1] + ' ' + h.horario);
+                    const tirar = criar('button', '', '✕');
+                    tirar.type = 'button';
+                    tirar.title = 'Tirar este horário';
+                    tirar.addEventListener('click', async function () {
+                        await fetch('/horarios/' + h.id, { method: 'DELETE' });
+                        carregar();
+                    });
+                    etiqueta.appendChild(tirar);
+                    horarios.appendChild(etiqueta);
+                });
+                info.appendChild(horarios);
+                cartao.appendChild(info);
+
+                const botoes = criar('div', 'botoes');
+                const excluir = criar('button', '', 'Excluir');
+                excluir.addEventListener('click', async function () {
+                    const certeza = confirm('Excluir a matrícula de ' + pc.nome + '? As presenças e faltas dela também serão apagadas.');
+                    if (!certeza) return;
+                    await fetch('/pacotes/' + pc.id, { method: 'DELETE' });
+                    carregar();
+                });
+                botoes.appendChild(excluir);
+                cartao.appendChild(botoes);
+
+                lista.appendChild(cartao);
+            });
+        }
+
+        document.getElementById('botao-horario').addEventListener('click', adicionarHorario);
+        document.getElementById('botao-matricular').addEventListener('click', matricular);
+
+        preencherSelects();
+        carregar();
+    </script>
+    <script src="busca.js"></script>
+    <script src="sair.js"></script>
+</body>
+</html>

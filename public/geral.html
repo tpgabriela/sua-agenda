@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Digital</title>
+    <link rel="stylesheet" href="index.css">
+
+    <style>
+        .resumo {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .numero {
+            background-color: #fff;
+            border: 1px solid var(--linha);
+            border-radius: 8px;
+            padding: 18px 20px;
+        }
+
+        .numero strong {
+            display: block;
+            font-size: 2rem;
+            color: var(--verde);
+            line-height: 1.2;
+        }
+
+        .numero span {
+            font-size: 0.8rem;
+            color: var(--texto-suave);
+        }
+
+        #concluidos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+            gap: 10px 20px;
+        }
+
+        #concluidos .cartao {
+            margin-bottom: 0;
+        }
+
+        .cartao .info {
+            flex: 1;
+        }
+
+        .selo {
+            background-color: var(--verde-claro);
+            color: var(--verde-escuro);
+            border-radius: 12px;
+            padding: 3px 10px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .vazio-lista {
+            font-size: 0.85rem;
+            color: var(--texto-suave);
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="lateral">
+        <div class="logo">Sua Agenda</div>
+
+        <ul>
+            <li><a href="geral.html" class="ativo"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>Visão geral</a></li>
+            <li><a href="cadastrar.html"><svg viewBox="0 0 16 16"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3 3-5 6-5s6 2 6 5"/></svg>Cadastrar Paciente</a></li>
+            <li><a href="matricula.html"><svg viewBox="0 0 16 16"><rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M4 7h4M4 10h3M10 7h2"/></svg>Matrícula</a></li>
+            <li><a href="agenda.html"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 7h12M5 1.5v3M11 1.5v3"/></svg>Agenda</a></li>
+        </ul>
+
+        <button class="sair"><svg viewBox="0 0 16 16"><path d="M6 3H3v10h3M9 5l3 3-3 3M12 8H6"/></svg>Sair</button>
+
+        <div class="rodape">Olá, Doutor(a)!</div>
+    </nav>
+
+    <main>
+        <div class="barra-topo">
+            <input type="search" class="busca" placeholder="Pesquisar paciente">
+        </div>
+
+        <h1>Visão geral</h1>
+
+        <div class="resumo">
+            <div class="numero">
+                <strong id="n-atendimento">0</strong>
+                <span>Em atendimento</span>
+            </div>
+            <div class="numero">
+                <strong id="n-espera">0</strong>
+                <span>Na lista de espera</span>
+            </div>
+            <div class="numero">
+                <strong id="n-concluidos">0</strong>
+                <span>Concluídos</span>
+            </div>
+        </div>
+
+        <h2>Concluídos</h2>
+        <div id="concluidos"></div>
+    </main>
+
+    <script>
+        function criar(tag, classe, texto) {
+            const el = document.createElement(tag);
+            el.className = classe;
+            if (texto) el.textContent = texto;
+            return el;
+        }
+
+        function dataBR(texto) {
+            if (!texto) return '';
+            const p = texto.split('-');
+            return p[2] + '/' + p[1] + '/' + p[0];
+        }
+
+        async function carregar() {
+            let pacotes, pacientes;
+
+            try {
+                const r1 = await fetch('/pacotes');
+                pacotes = await r1.json();
+                const r2 = await fetch('/pacientes');
+                pacientes = await r2.json();
+            } catch (e) {
+                // sessão expirada: volta para o login
+                window.location.href = '/';
+                return;
+            }
+
+            const emAtendimento = pacotes.filter(function (p) { return p.concluido == 0; });
+            const concluidos = pacotes.filter(function (p) { return p.concluido == 1; });
+            const naEspera = pacientes.filter(function (p) { return p.lista_espera == 1; });
+
+            document.getElementById('n-atendimento').textContent = emAtendimento.length;
+            document.getElementById('n-espera').textContent = naEspera.length;
+            document.getElementById('n-concluidos').textContent = concluidos.length;
+
+            // os mais recentes primeiro
+            concluidos.sort(function (a, b) {
+                return (b.data_conclusao || '').localeCompare(a.data_conclusao || '');
+            });
+
+            const lista = document.getElementById('concluidos');
+            lista.innerHTML = '';
+
+            if (concluidos.length === 0) {
+                lista.appendChild(criar('p', 'vazio-lista', 'Nenhum paciente concluído ainda.'));
+                return;
+            }
+
+            concluidos.forEach(function (pc) {
+                const cartao = criar('div', 'cartao');
+
+                if (pc.foto) {
+                    const img = document.createElement('img');
+                    img.src = '/fotos/' + pc.foto;
+                    cartao.appendChild(img);
+                } else {
+                    cartao.appendChild(criar('div', 'inicial', pc.nome.charAt(0).toUpperCase()));
+                }
+
+                const info = criar('div', 'info');
+                info.appendChild(criar('strong', '', pc.nome));
+                info.appendChild(criar('p', '', pc.presencas + ' de ' + pc.total_sessoes + ' sessões feitas · ' + pc.faltas + ' faltas'));
+                info.appendChild(criar('p', '', 'Início: ' + dataBR(pc.data_inicio) + ' · Concluído em: ' + dataBR(pc.data_conclusao)));
+                cartao.appendChild(info);
+
+                cartao.appendChild(criar('span', 'selo', 'Concluído'));
+
+                lista.appendChild(cartao);
+            });
+        }
+
+        carregar();
+    </script>
+    <script src="busca.js"></script>
+    <script src="sair.js"></script>
+</body>
+</html>
