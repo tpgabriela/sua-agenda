@@ -8,13 +8,16 @@ async function criar() {
         return;
     }
 
-    const db = await mysql.createConnection({
-        host: 'localhost',
-        user: 'root',
-        password: 'gtp@2891',
-        database: 'agenda_digital'
-    });
-
+  const db = await mysql.createConnection({
+  host: process.env.DB_HOST || '127.0.0.1',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || 'gtp2891',
+  database: process.env.DB_NAME || 'agenda_digital',
+  port: Number(process.env.DB_PORT) || 3306,
+  ssl: process.env.DB_HOST
+    ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+    : undefined
+});
     const hash = await bcrypt.hash(senha, 10);
     await db.query('INSERT INTO usuarios (email, senha_hash) VALUES (?, ?)', [email, hash]);
     console.log('Usuário criado:', email);
