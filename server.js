@@ -29,11 +29,14 @@ const upload = multer({
 
 // Banco de dados (coloque o SEU usuário e a SUA senha do MySQL)
 const db = mysql.createPool({
-    host: 'localhost',
-    user: 'root',
-    password: 'gtp@2891',
-    database: 'agenda_digital',
-    dateStrings: true
+  host: process.env.DB_HOST || '127.0.0.1',
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || 'gtp@2891',
+  database: process.env.DB_NAME || 'agenda_digital',
+  port: Number(process.env.DB_PORT) || 3306,
+  ssl: process.env.DB_HOST
+    ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
+    : undefined
 });
 
 const LIMITE_POR_HORARIO = 10;
