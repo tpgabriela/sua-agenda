@@ -34,9 +34,11 @@ const db = mysql.createPool({
   password: process.env.DB_PASSWORD || 'gtp@2891',
   database: process.env.DB_NAME || 'agenda_digital',
   port: Number(process.env.DB_PORT) || 3306,
+ dateStrings: true,
   ssl: process.env.DB_HOST
     ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
     : undefined
+      dateStrings: true,
 });
 
 const LIMITE_POR_HORARIO = 10;
