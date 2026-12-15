@@ -180,7 +180,7 @@ app.post('/pacientes/:id', upload.single('foto'), async (req, res) => {
     }
 });
 // excluir paciente (só se não tiver matrícula nem histórico)
-app.delete('/pacotes/:id', async (req, res) => {
+app.delete('/pacientes/:id', async (req, res) => {
     try {
         const [pacotes] = await db.query(
             'SELECT concluido FROM pacotes WHERE paciente_id = ?', [req.params.id]
@@ -204,6 +204,17 @@ app.delete('/pacotes/:id', async (req, res) => {
     } catch (e) {
         console.log(e);
         res.status(500).json({ erro: 'Não foi possível excluir.' });
+        // excluir MATRÍCULA (pacote)
+app.delete('/pacotes/:id', async (req, res) => {
+    try {
+        await db.query('DELETE FROM presencas WHERE pacote_id = ?', [req.params.id]);
+        await db.query('DELETE FROM pacotes WHERE id = ?', [req.params.id]);
+        res.json({ ok: true });
+    } catch (e) {
+        console.log(e);
+        res.status(500).json({ erro: 'Não foi possível excluir a matrícula.' });
+    }
+});
     }
 });
 
