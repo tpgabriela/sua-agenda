@@ -201,23 +201,26 @@ app.delete('/pacientes/:id', async (req, res) => {
         }
 
         res.json({ ok: true });
-    } catch (e) {
+       } catch (e) {
         console.log(e);
         res.status(500).json({ erro: 'Não foi possível excluir.' });
+    }
+});
+
+// excluir MATRÍCULA (pacote)
+app.delete('/pacotes/:id', async (req, res) => {
         // excluir MATRÍCULA (pacote)
 app.delete('/pacotes/:id', async (req, res) => {
     try {
         await db.query('DELETE FROM presencas WHERE pacote_id = ?', [req.params.id]);
         await db.query('DELETE FROM pacotes WHERE id = ?', [req.params.id]);
         res.json({ ok: true });
+
     } catch (e) {
         console.log(e);
         res.status(500).json({ erro: 'Não foi possível excluir a matrícula.' });
     }
 });
-    }
-});
-
 
 // ===== Matrícula (pacote de sessões) =====
 
