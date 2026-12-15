@@ -207,8 +207,6 @@ app.delete('/pacientes/:id', async (req, res) => {
     }
 });
 
-// excluir MATRÍCULA (pacote)
-app.delete('/pacotes/:id', async (req, res) => {
         // excluir MATRÍCULA (pacote)
 app.delete('/pacotes/:id', async (req, res) => {
     try {
