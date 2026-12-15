@@ -180,7 +180,7 @@ app.post('/pacientes/:id', upload.single('foto'), async (req, res) => {
     }
 });
 // excluir paciente (só se não tiver matrícula nem histórico)
-app.delete('/pacientes/:id', async (req, res) => {
+app.delete('/pacotes/:id', async (req, res) => {
     try {
         const [pacotes] = await db.query(
             'SELECT concluido FROM pacotes WHERE paciente_id = ?', [req.params.id]

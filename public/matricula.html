@@ -499,7 +499,7 @@
                 excluir.addEventListener('click', async function () {
                     const certeza = confirm('Excluir a matrícula de ' + pc.nome + '? As presenças e faltas dela também serão apagadas.');
                     if (!certeza) return;
-                    await fetch('/pacotes/' + pc.id, { method: 'DELETE' });
+                    await fetch('/pacote/' + pc.id, { method: 'DELETE' });
                     carregar();
                 });
                 botoes.appendChild(excluir);
